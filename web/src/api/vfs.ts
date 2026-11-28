@@ -163,9 +163,9 @@ export const vfsApi = {
     task_id?: string; task_name?: string;
   }>('/fs/compress', { method: 'POST', json: { sources, dst } }),
   extractionCapabilities: (path: string) => request<{ formats: string[]; native: boolean }>(`/fs/extraction?${new URLSearchParams({ path })}`),
-  extract: (src: string, dst: string) => request<{
+  extract: (src: string, dst: string, options?: { cleanupOnFailure?: boolean }) => request<{
     path: string; extracted: boolean; queued: boolean; task_id: string; task_name: string;
-  }>('/fs/extract', { method: 'POST', json: { src, dst } }),
+  }>('/fs/extract', { method: 'POST', json: { src, dst, cleanup_on_failure: !!options?.cleanupOnFailure } }),
   deletePath: (path: string) => request(`/fs/${encodeURI(path.replace(/^\/+/, ''))}`, { method: 'DELETE' }),
   move: (src: string, dst: string, options?: { overwrite?: boolean }) => {
     const params = new URLSearchParams();
@@ -187,8 +187,12 @@ export const vfsApi = {
   batchCopy: (srcs: string[], dst: string, options?: { overwrite?: boolean }) =>
     request<BatchOpResult>(`/fs/batch/copy?overwrite=${options?.overwrite ? 'true' : 'false'}`, { method: 'POST', json: { srcs, dst } }),
   thumb: (path: string, w=256, h=256, fit='cover') =>
-    request<ArrayBuffer>(`/fs/thumb/${encodeURI(path.replace(/^\/+/, ''))}?w=${w}&h=${h}&fit=${fit}`),
-  streamUrl: (path: string) => `${API_BASE_URL}/fs/stream/${encodeURI(path.replace(/^\/+/, ''))}`,
+    request<ArrayBuffer>(`/fs/thumb/${encodeFilePath(path)}?w=${w}&h=${h}&fit=${encodeURIComponent(fit)}`),
+  // Native media elements cannot attach the Authorization header.
+  streamUrl: async (path: string): Promise<string> => {
+    const data = await vfsApi.getTempLinkToken(path);
+    return vfsApi.getTempPublicUrl(data.token);
+  },
   stat: (path: string, options?: { verbose?: boolean }) => {
     const params = new URLSearchParams();
     if (options?.verbose) params.set('verbose', 'true');
