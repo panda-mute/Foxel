@@ -1,4 +1,5 @@
 import asyncio
+import errno
 import mimetypes
 import posixpath
 import stat as statmod
@@ -77,8 +78,11 @@ class SMBAdapter:
         path = self._path(root, rel)
         try:
             info = await self._smb_call(smbclient.stat, path, follow_symlinks=False)
-        except FileNotFoundError:
-            raise FileNotFoundError(rel)
+        except OSError as exc:
+            # smbprotocol uses SMBOSError for ENOENT, not FileNotFoundError.
+            if exc.errno == errno.ENOENT:
+                raise FileNotFoundError(rel) from exc
+            raise
         return entry(posixpath.basename(clean_path(rel)), statmod.S_ISDIR(info.st_mode), info.st_size, info.st_mtime,
                      path=path)
 
