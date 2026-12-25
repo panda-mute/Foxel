@@ -50,7 +50,24 @@ async def set_config(
             parse_s3_bucket_mappings(value)
         except ValueError as exc:
             raise HTTPException(400, detail=str(exc)) from exc
+    if key == "TELEGRAM_BOT_CONFIG" and value.strip():
+        import json
+        from domain.telegram_bot import TelegramBotConfig, telegram_bot_service
+
+        try:
+            parsed = json.loads(value)
+            validated = TelegramBotConfig.model_validate(parsed)
+        except Exception as exc:
+            raise HTTPException(400, detail=f"Invalid TELEGRAM_BOT_CONFIG: {exc}") from exc
+        value = validated.model_dump_json()
+        await ConfigService.set(key, value)
+        await telegram_bot_service.reload()
+        return success(ConfigItem(key=key, value=value).model_dump())
     await ConfigService.set(key, value)
+    if key == "TELEGRAM_BOT_CONFIG":
+        from domain.telegram_bot import telegram_bot_service
+
+        await telegram_bot_service.reload()
     return success(ConfigItem(key=key, value=value).model_dump())
 
 
@@ -63,7 +80,6 @@ async def get_all_config(
 ):
     configs = await ConfigService.get_all()
     configs["MCP_ENABLED"] = await ConfigService.get("MCP_ENABLED", "1")
-    configs["AGENT_WEB_SEARCH_ENABLED"] = await ConfigService.get("AGENT_WEB_SEARCH_ENABLED", "1")
     configs["S3_MAPPING_BUCKETS"] = await ConfigService.get("S3_MAPPING_BUCKETS", "")
     return success(configs)
 

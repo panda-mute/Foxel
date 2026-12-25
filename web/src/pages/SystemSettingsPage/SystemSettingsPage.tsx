@@ -1,7 +1,7 @@
 import { Alert, message, Tabs, Modal } from 'antd';
 import { useEffect, useState } from 'react';
 import { getAllConfig, setConfig } from '../../api/config';
-import { ApiOutlined, AppstoreOutlined, RobotOutlined, DatabaseOutlined, SkinOutlined, MailOutlined, CloudSyncOutlined, CloseOutlined } from '@ant-design/icons';
+import { ApiOutlined, AppstoreOutlined, RobotOutlined, DatabaseOutlined, SkinOutlined, MailOutlined, CloudSyncOutlined, CloseOutlined, SendOutlined } from '@ant-design/icons';
 import { useTheme } from '../../contexts/ThemeContext';
 import '../../styles/settings-tabs.css';
 import { useI18n } from '../../i18n';
@@ -13,15 +13,17 @@ import VectorDbSettingsTab from './components/VectorDbSettingsTab';
 import EmailSettingsTab from './components/EmailSettingsTab';
 import ProtocolMappingsTab from './components/ProtocolMappingsTab';
 import McpSettingsTab from './components/McpSettingsTab';
+import TelegramBotSettingsTab from './components/TelegramBotSettingsTab';
 
-type TabKey = 'appearance' | 'app' | 'email' | 'ai' | 'mcp' | 'vector-db' | 'mappings';
+type TabKey = 'appearance' | 'app' | 'email' | 'telegram-bot' | 'ai' | 'mcp' | 'vector-db' | 'mappings';
 
-const TAB_KEYS: TabKey[] = ['appearance', 'app', 'email', 'ai', 'mcp', 'vector-db', 'mappings'];
+const TAB_KEYS: TabKey[] = ['appearance', 'app', 'email', 'telegram-bot', 'ai', 'mcp', 'vector-db', 'mappings'];
 const DEFAULT_TAB: TabKey = 'appearance';
 const TAB_TITLES: Record<TabKey, string> = {
   appearance: 'Appearance',
   app: 'System',
   email: 'Email',
+  'telegram-bot': 'Telegram Bot',
   ai: 'LLM',
   mcp: 'MCP',
   'vector-db': 'Database',
@@ -73,7 +75,6 @@ const CONFIG_DEFAULTS: Record<string, string> = {
   EMAIL_CONFIG: '',
   EMAIL_PASSWORD_RESET_TEMPLATE: '',
   MCP_ENABLED: '1',
-  AGENT_WEB_SEARCH_ENABLED: '1',
 };
 
 const stringifyConfigValue = (value: unknown) => String(value ?? '');
@@ -226,6 +227,18 @@ export default function SystemSettingsPage({ onClose }: SystemSettingsPageProps)
               ),
             },
             {
+              key: 'telegram-bot',
+              label: (
+                <span>
+                  <SendOutlined style={{ marginRight: 8 }} />
+                  {t(TAB_TITLES['telegram-bot'])}
+                </span>
+              ),
+              children: (
+                <TelegramBotSettingsTab isActive={activeTab === 'telegram-bot'} />
+              ),
+            },
+            {
               key: 'ai',
               label: (
                 <span>
@@ -235,9 +248,6 @@ export default function SystemSettingsPage({ onClose }: SystemSettingsPageProps)
               ),
               children: (
                 <AiSettingsTab
-                  config={config}
-                  settingsLoading={loading}
-                  onSave={handleSave}
                 />
               ),
             },
